@@ -16,7 +16,8 @@ const TIDBYT_DEVICE = process.env.TIDBYT_DEVICE;
 const SYNCRO_TOKEN = process.env.SYNCRO_TOKEN;
 
 // Stable ID so each push replaces the previous one in the device rotation
-const INSTALLATION_ID = 'syncro-tickets';
+// Alphanumeric only (no hyphens/underscores) to be safe with the Tidbyt API
+const INSTALLATION_ID = 'syncrotickets';
 
 // Quiet hours: no updates from 8:00pm to 7:30am Central
 const TIMEZONE = 'America/Chicago';
@@ -133,6 +134,11 @@ async function updateTidbyt() {
           tidbytError.response?.status || tidbytError.message
         }`
       );
+      if (tidbytError.response?.data) {
+        console.error(
+          `   Response body: ${JSON.stringify(tidbytError.response.data)}`
+        );
+      }
     }
   } catch (error) {
     console.error(`❌ Update error: ${error.message}\n`);
