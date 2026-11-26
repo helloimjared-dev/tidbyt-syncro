@@ -1,5 +1,7 @@
 // Tidbyt + Syncro 24/7 Backend
 // Displays only the overall unresolved ticket count
+// - Pushes in the background so the device's night mode is respected
+// - Skips updates during quiet hours (8:00pm - 7:30am Central)
 
 const axios = require('axios');
 const http = require('http');
@@ -12,6 +14,14 @@ const SYNCRO_API = `https://${SYNCRO_SUBDOMAIN}.syncromsp.com/api/v1`;
 const TIDBYT_KEY = process.env.TIDBYT_KEY;
 const TIDBYT_DEVICE = process.env.TIDBYT_DEVICE;
 const SYNCRO_TOKEN = process.env.SYNCRO_TOKEN;
+
+// Stable ID so each push replaces the previous one in the device rotation
+const INSTALLATION_ID = 'syncro-tickets';
+
+// Quiet hours: no updates from 8:00pm to 7:30am Central
+const TIMEZONE = 'America/Chicago';
+const QUIET_START = 20 * 60;     // 8:00pm in minutes
+const QUIET_END = 7 * 60 + 30;   // 7:30am in minutes
 
 if (
   !TIDBYT_KEY ||
@@ -28,9 +38,34 @@ console.log(`📱 Tidbyt Device: ${TIDBYT_DEVICE}`);
 console.log(`🔧 Syncro Subdomain: ${SYNCRO_SUBDOMAIN}`);
 console.log('🔄 Starting automatic updates...\n');
 
+function localTime() {
+  return new Date().toLocaleTimeString('en-US', { timeZone: TIMEZONE });
+}
+
+function isQuietHours() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TIMEZONE,
+    hour: 'numeric',
+    minute: 'numeric',
+    hour12: false
+  }).formatToParts(new Date());
+
+  const hour = parseInt(parts.find(p => p.type === 'hour').value, 10) % 24;
+  const minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
+  const minutesNow = hour * 60 + minute;
+
+  // Window crosses midnight, so it's "after start OR before end"
+  return minutesNow >= QUIET_START || minutesNow < QUIET_END;
+}
+
 async function updateTidbyt() {
+  if (isQuietHours()) {
+    console.log(`[${localTime()}] 🌙 Quiet hours, skipping update`);
+    return;
+  }
+
   try {
-    console.log(`[${new Date().toLocaleTimeString()}] Updating ticket count...`);
+    console.log(`[${localTime()}] Updating ticket count...`);
 
     let ticketCount = 0;
 
@@ -79,7 +114,8 @@ async function updateTidbyt() {
         url,
         {
           image: base64Image,
-          duration: 300
+          installationID: INSTALLATION_ID,
+          background: true // update quietly; don't interrupt night mode
         },
         {
           headers: {
