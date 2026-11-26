@@ -1,7 +1,7 @@
 // Tidbyt + Syncro 24/7 Backend
 // Displays only the overall unresolved ticket count
 // - Pushes in the background so the device's night mode is respected
-// - Skips updates during quiet hours (8:00pm - 7:30am Central)
+// - Skips updates during quiet hours (7:30pm - 8:30am Central)
 
 const axios = require('axios');
 const http = require('http');
@@ -19,10 +19,10 @@ const SYNCRO_TOKEN = process.env.SYNCRO_TOKEN;
 // Alphanumeric only (no hyphens/underscores) to be safe with the Tidbyt API
 const INSTALLATION_ID = 'syncrotickets';
 
-// Quiet hours: no updates from 8:00pm to 7:30am Central
+// Quiet hours: matches the device's night mode, 7:30pm to 8:30am Central
 const TIMEZONE = 'America/Chicago';
-const QUIET_START = 20 * 60;     // 8:00pm in minutes
-const QUIET_END = 7 * 60 + 30;   // 7:30am in minutes
+const QUIET_START = 19 * 60 + 30; // 7:30pm in minutes
+const QUIET_END = 8 * 60 + 30;    // 8:30am in minutes
 
 if (
   !TIDBYT_KEY ||
